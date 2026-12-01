@@ -1,12 +1,8 @@
 import { createClient } from '@supabase/supabase-js';
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+const supabaseUrl = 'https://bbjoexnityeiassadskc.supabase.co';
+const supabaseKey = 'sb_publishable_K4mQW3BgHvSVAduSGBGYnw_FWSwL1kZ';
 
-if (!supabaseUrl || !supabaseKey ||
-    supabaseUrl.includes('YOUR_PROJECT_ID') ||
-    supabaseKey.includes('YOUR_SUPABASE')) {
-    console.warn('กรุณาตั้งค่า VITE_SUPABASE_URL และ VITE_SUPABASE_ANON_KEY ในไฟล์ .env');
-}
+export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseKey);
 
 export const supabase = createClient(supabaseUrl, supabaseKey);

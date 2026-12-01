@@ -1,71 +1,407 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ปฏิทินกิจกรรม | วิทยาลัยเทคนิคนางรอง</title>
-    <link rel="stylesheet" href="/style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ปฏิทินกิจกรรม | วิทยาลัยเทคนิคนางรอง</title>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; font-family: 'Prompt', sans-serif; margin: 0; padding: 0; }
+    body { background: #f3f6fb; color: #1e293b; padding: 24px; }
+    .container { max-width: 1150px; margin: 0 auto; }
+
+    /* Header Banner */
+    .banner {
+      background: linear-gradient(135deg, #2563eb, #3b82f6);
+      color: white; padding: 32px 36px; border-radius: 16px;
+      display: flex; justify-content: space-between; align-items: center;
+      box-shadow: 0 10px 25px rgba(37, 99, 235, 0.2); margin-bottom: 24px;
+    }
+    .banner h1 { font-size: 28px; margin-bottom: 6px; }
+    .banner p { opacity: 0.9; font-size: 15px; }
+    .btn-logout {
+      background: rgba(255,255,255,0.2); color: white; border: 1px solid rgba(255,255,255,0.4);
+      padding: 8px 16px; border-radius: 8px; cursor: pointer; font-size: 14px;
+    }
+    .btn-logout:hover { background: rgba(255,255,255,0.3); }
+
+    /* Summary Cards */
+    .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; margin-bottom: 24px; }
+    .stat-card {
+      background: white; padding: 24px 28px; border-radius: 14px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+    }
+    .stat-card span { color: #64748b; font-size: 14px; font-weight: 500; }
+    .stat-card h2 { color: #2563eb; font-size: 36px; margin-top: 8px; }
+
+    /* Calendar Section */
+    .card {
+      background: white; padding: 24px; border-radius: 16px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.04); margin-bottom: 24px;
+    }
+    .calendar-header {
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px;
+    }
+    .calendar-nav button {
+      background: #eff6ff; color: #2563eb; border: none; padding: 8px 14px;
+      border-radius: 8px; cursor: pointer; font-weight: 600; margin-left: 6px;
+    }
+    .calendar-nav button:hover { background: #dbeafe; }
+    .calendar-grid {
+      display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px;
+    }
+    .day-name {
+      text-align: center; font-weight: 600; color: #475569; padding: 10px 0;
+      background: #f8fafc; border-radius: 8px; font-size: 14px;
+    }
+    .day-cell {
+      min-height: 95px; border: 1px solid #e2e8f0; border-radius: 10px;
+      padding: 8px; background: #fff; transition: 0.2s;
+    }
+    .day-cell:hover { border-color: #93c5fd; }
+    .day-cell.empty { background: #f8fafc; border-color: transparent; }
+    .day-cell.today { border: 2px solid #2563eb; background: #eff6ff; }
+    .day-number { font-weight: 600; font-size: 14px; margin-bottom: 6px; color: #334155; }
+    .event-badge {
+      background: #2563eb; color: white; font-size: 11px; padding: 3px 6px;
+      border-radius: 5px; margin-bottom: 4px; display: block;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer;
+    }
+
+    /* Table & Controls */
+    .table-header {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 12px; margin-bottom: 16px;
+    }
+    .table-header h3 { color: #2563eb; font-size: 20px; }
+    .controls { display: flex; gap: 10px; }
+    .search-input {
+      padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 8px; width: 240px;
+    }
+    .btn-primary {
+      background: #2563eb; color: white; border: none; padding: 10px 18px;
+      border-radius: 8px; cursor: pointer; font-weight: 500;
+    }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-delete {
+      background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5;
+      padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 500;
+    }
+    .btn-delete:hover { background: #fecaca; }
+
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    th, td { padding: 14px 12px; text-align: left; border-bottom: 1px solid #e2e8f0; font-size: 14px; }
+    th { background: #f8fafc; color: #475569; font-weight: 600; }
+    tr:hover { background: #f8fafc; }
+
+    /* Modal Form */
+    .modal {
+      display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5);
+      justify-content: center; align-items: center; z-index: 100;
+    }
+    .modal.active { display: flex; }
+    .modal-content {
+      background: white; padding: 28px; border-radius: 16px; width: 100%; max-width: 460px;
+    }
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 14px; margin-bottom: 6px; font-weight: 500; }
+    .form-group input, .form-group textarea {
+      width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px;
+    }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+    .btn-secondary {
+      background: #e2e8f0; color: #334155; border: none; padding: 10px 16px;
+      border-radius: 8px; cursor: pointer;
+    }
+    footer { text-align: center; color: #64748b; font-size: 13px; margin-top: 24px; }
+
+    @media (max-width: 768px) {
+      .stats-grid { grid-template-columns: 1fr; }
+      .calendar-grid { gap: 4px; }
+      .day-cell { min-height: 70px; padding: 4px; }
+    }
+  </style>
 </head>
-<body class="calendar-page">
-    <header class="navbar">
-        <div>
-            <h2>🎓 NR Activity Calendar</h2>
-            <p>วิทยาลัยเทคนิคนางรอง</p>
+<body>
+  <div class="container">
+    <!-- Banner -->
+    <div class="banner">
+      <div>
+        <h1>ปฏิทินกิจกรรมวิทยาลัย</h1>
+        <p>ติดตามข่าวสารและกิจกรรมต่าง ๆ ของวิทยาลัยเทคนิคนางรอง</p>
+      </div>
+      <button class="btn-logout" onclick="logout()">ออกจากระบบ</button>
+    </div>
+
+    <!-- Summary -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <span>กิจกรรมทั้งหมด</span>
+        <h2 id="totalCount">0</h2>
+      </div>
+      <div class="stat-card">
+        <span>กิจกรรมที่กำลังจะมาถึง</span>
+        <h2 id="upcomingCount">0</h2>
+      </div>
+    </div>
+
+    <!-- Monthly Calendar -->
+    <div class="card">
+      <div class="calendar-header">
+        <h3 id="monthYearTitle" style="color:#1e293b; font-size:20px;">เดือน ปี</h3>
+        <div class="calendar-nav">
+          <button onclick="changeMonth(-1)">◀ เดือนก่อน</button>
+          <button onclick="goToday()">วันนี้</button>
+          <button onclick="changeMonth(1)">เดือนถัดไป ▶</button>
         </div>
-        <div class="nav-user">
-            <span id="userName">กำลังโหลด...</span>
-            <button id="logoutBtn" class="logout-btn" type="button">ออกจากระบบ</button>
+      </div>
+      <div class="calendar-grid">
+        <div class="day-name">อาทิตย์</div>
+        <div class="day-name">จันทร์</div>
+        <div class="day-name">อังคาร</div>
+        <div class="day-name">พุธ</div>
+        <div class="day-name">พฤหัสบดี</div>
+        <div class="day-name">ศุกร์</div>
+        <div class="day-name">เสาร์</div>
+      </div>
+      <div class="calendar-grid" id="calendarDays" style="margin-top: 8px;"></div>
+    </div>
+
+    <!-- Activity Table -->
+    <div class="card">
+      <div class="table-header">
+        <h3>ตารางรายการกิจกรรม</h3>
+        <div class="controls">
+          <input type="text" id="searchInput" class="search-input" placeholder="ค้นหากิจกรรม / สถานที่..." oninput="renderTable()">
+          <button class="btn-primary" onclick="openModal()">+ เพิ่มกิจกรรมใหม่</button>
         </div>
-    </header>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 17%;">วันที่จัดกิจกรรม</th>
+              <th style="width: 26%;">ชื่อกิจกรรม</th>
+              <th style="width: 22%;">สถานที่</th>
+              <th style="width: 25%;">รายละเอียด</th>
+              <th style="width: 10%;">จัดการ</th>
+            </tr>
+          </thead>
+          <tbody id="activityTableBody">
+            <tr><td colspan="5" style="text-align:center; color:#64748b;">กำลังโหลดข้อมูล...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
 
-    <main class="main-container">
-        <section class="welcome">
-            <h1>ปฏิทินกิจกรรมวิทยาลัย</h1>
-            <p>ติดตามข่าวสารและกิจกรรมต่าง ๆ ของวิทยาลัยเทคนิคนางรอง</p>
-        </section>
+    <footer>© 2026 วิทยาลัยเทคนิคนางรอง | Nang Rong Technical College</footer>
+  </div>
 
-        <section class="summary">
-            <div class="summary-card">
-                <h3>กิจกรรมทั้งหมด</h3>
-                <h1 id="totalActivities">0</h1>
-            </div>
-            <div class="summary-card">
-                <h3>กิจกรรมที่กำลังจะมาถึง</h3>
-                <h1 id="upcomingActivities">0</h1>
-            </div>
-        </section>
+  <!-- Modal เพิ่มกิจกรรม -->
+  <div class="modal" id="activityModal">
+    <div class="modal-content">
+      <h3 style="margin-bottom:16px; color:#2563eb;">เพิ่มกิจกรรมใหม่</h3>
+      <form id="activityForm" onsubmit="saveActivity(event)">
+        <div class="form-group">
+          <label>ชื่อกิจกรรม *</label>
+          <input type="text" id="actName" required placeholder="เช่น พิธีไหว้ครู ประจำปี 2569">
+        </div>
+        <div class="form-group">
+          <label>วันที่จัดกิจกรรม *</label>
+          <input type="date" id="actDate" required>
+        </div>
+        <div class="form-group">
+          <label>สถานที่ *</label>
+          <input type="text" id="actLocation" required placeholder="เช่น หอประชุมวิทยาลัยเทคนิคนางรอง">
+        </div>
+        <div class="form-group">
+          <label>รายละเอียดเพิ่มเติม</label>
+          <textarea id="actDesc" rows="3" placeholder="รายละเอียดของกิจกรรม..."></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" onclick="closeModal()">ยกเลิก</button>
+          <button type="submit" class="btn-primary">บันทึกกิจกรรม</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
-        <section class="activity-section">
-            <div class="section-heading">
-                <h2>รายการกิจกรรม</h2>
-                <input type="search" id="searchActivity" placeholder="ค้นหากิจกรรม...">
-            </div>
-            <div id="activityList" class="activity-grid">
-                <p>กำลังโหลดข้อมูล...</p>
-            </div>
-        </section>
+  <script>
+    const SUPABASE_URL = 'https://bbjoexnityeiassadskc.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_K4mQW3BgHvSVAduSGBGYnw_FWSwL1kZ';
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-        <section id="adminSection" class="admin-section hidden">
-            <h2>จัดการกิจกรรม (สำหรับผู้ดูแลระบบ)</h2>
-            <form id="activityForm">
-                <input type="hidden" id="activityId">
-                <label for="activityName">ชื่อกิจกรรม</label>
-                <input type="text" id="activityName" required>
-                <label for="activityDate">วันที่จัดกิจกรรม</label>
-                <input type="date" id="activityDate" required>
-                <label for="activityLocation">สถานที่</label>
-                <input type="text" id="activityLocation" required>
-                <label for="activityDescription">รายละเอียด</label>
-                <textarea id="activityDescription" rows="4"></textarea>
-                <button type="submit" class="primary-btn">บันทึกกิจกรรม</button>
-                <button type="button" id="cancelEdit" class="secondary-btn hidden">ยกเลิก</button>
-            </form>
-        </section>
-    </main>
+    let activities = [];
+    let currentDate = new Date();
 
-    <footer>
-        <p>© 2026 วิทยาลัยเทคนิคนางรอง | Nang Rong Technical College</p>
-    </footer>
-    <script type="module" src="/app.js"></script>
+    const thaiMonths = [
+      "มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน",
+      "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"
+    ];
+
+    function getLocalTodayStr() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    async function loadActivities() {
+      const { data, error } = await supabaseClient
+        .from('activities')
+        .select('*')
+        .order('activity_date', { ascending: true });
+
+      if (error) {
+        console.error('Error loading activities:', error);
+        document.getElementById('activityTableBody').innerHTML =
+          `<tr><td colspan="5" style="text-align:center; color:#dc2626;">โหลดข้อมูลไม่สำเร็จ: ${error.message}</td></tr>`;
+        renderCalendar();
+        return;
+      }
+
+      activities = data || [];
+      updateStats();
+      renderCalendar();
+      renderTable();
+    }
+
+    function updateStats() {
+      document.getElementById('totalCount').innerText = activities.length;
+      const todayStr = getLocalTodayStr();
+      const upcoming = activities.filter(a => a.activity_date >= todayStr).length;
+      document.getElementById('upcomingCount').innerText = upcoming;
+    }
+
+    function renderCalendar() {
+      const year = currentDate.getFullYear();
+      const month = currentDate.getMonth();
+      document.getElementById('monthYearTitle').innerText = `${thaiMonths[month]} ${year + 543}`;
+
+      const firstDay = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const todayStr = getLocalTodayStr();
+
+      const grid = document.getElementById('calendarDays');
+      grid.innerHTML = '';
+
+      for (let i = 0; i < firstDay; i++) {
+        grid.innerHTML += `<div class="day-cell empty"></div>`;
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const dayEvents = activities.filter(a => a.activity_date === dateStr);
+        const isToday = dateStr === todayStr ? 'today' : '';
+
+        const eventsHtml = dayEvents.map(ev =>
+          `<span class="event-badge" title="${ev.activity_name} (${ev.location})" onclick="showEventDetail(${ev.id})">${ev.activity_name}</span>`
+        ).join('');
+
+        grid.innerHTML += `
+          <div class="day-cell ${isToday}">
+            <div class="day-number">${day}</div>
+            ${eventsHtml}
+          </div>
+        `;
+      }
+    }
+
+    function showEventDetail(id) {
+      const ev = activities.find(item => item.id === id);
+      if (!ev) return;
+      alert(`กิจกรรม: ${ev.activity_name}\nวันที่: ${ev.activity_date}\nสถานที่: ${ev.location}\nรายละเอียด: ${ev.description || '-'}`);
+    }
+
+    function renderTable() {
+      const keyword = document.getElementById('searchInput').value.trim().toLowerCase();
+      const tbody = document.getElementById('activityTableBody');
+      const filtered = activities.filter(a =>
+        a.activity_name.toLowerCase().includes(keyword) ||
+        a.location.toLowerCase().includes(keyword) ||
+        (a.description && a.description.toLowerCase().includes(keyword))
+      );
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#64748b;">ไม่พบรายการกิจกรรม</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(a => {
+        const [y, m, d] = a.activity_date.split('-').map(Number);
+        const thaiDate = `${d} ${thaiMonths[m - 1]} ${y + 543}`;
+        return `
+          <tr>
+            <td><strong>${thaiDate}</strong></td>
+            <td>${a.activity_name}</td>
+            <td>📍 ${a.location}</td>
+            <td>${a.description || '-'}</td>
+            <td>
+              <button class="btn-delete" onclick="deleteActivity(${a.id})">ลบ</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function changeMonth(step) {
+      currentDate.setMonth(currentDate.getMonth() + step);
+      renderCalendar();
+    }
+
+    function goToday() {
+      currentDate = new Date();
+      renderCalendar();
+    }
+
+    function openModal() { document.getElementById('activityModal').classList.add('active'); }
+    function closeModal() { document.getElementById('activityModal').classList.remove('active'); }
+
+    async function saveActivity(e) {
+      e.preventDefault();
+      const newAct = {
+        activity_name: document.getElementById('actName').value.trim(),
+        activity_date: document.getElementById('actDate').value,
+        location: document.getElementById('actLocation').value.trim(),
+        description: document.getElementById('actDesc').value.trim()
+      };
+
+      const { error } = await supabaseClient.from('activities').insert([newAct]);
+      if (error) {
+        alert('บันทึกไม่สำเร็จ: ' + error.message);
+        return;
+      }
+      document.getElementById('activityForm').reset();
+      closeModal();
+      loadActivities();
+    }
+
+    async function deleteActivity(id) {
+      const target = activities.find(item => item.id === id);
+      const name = target ? target.activity_name : 'รายการนี้';
+      if (!confirm(`ยืนยันการลบกิจกรรม "${name}" ใช่หรือไม่?`)) return;
+
+      const { error } = await supabaseClient
+        .from('activities')
+        .delete()
+        .eq('id', id);
+
+      if (error) {
+        alert('ลบไม่สำเร็จ: ' + error.message);
+        return;
+      }
+
+      loadActivities();
+    }
+
+    async function logout() {
+      await supabaseClient.auth.signOut();
+      window.location.href = '/index.html';
+    }
+
+    loadActivities();
+  </script>
 </body>
 </html>
